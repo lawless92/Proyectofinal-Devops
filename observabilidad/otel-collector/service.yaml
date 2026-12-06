@@ -5,7 +5,7 @@ metadata:
   labels:
     app: opentelemetry
     component: otel-collector
-  namespace: otel  
+  namespace: monitoring
 spec:
   ports:
   - name: otlp-grpc # Default endpoint for OpenTelemetry gRPC receiver.

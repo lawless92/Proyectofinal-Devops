@@ -2,7 +2,7 @@ apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: grafana-cert
-  namespace: default
+  namespace: monitoring
 spec:
   secretName: grafana-tls-secret # Debe coincidir con el secretName del Ingress
   dnsNames:

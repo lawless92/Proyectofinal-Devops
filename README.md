@@ -22,7 +22,7 @@ Este proyecto consiste en una aplicación Node.js diseñada para demostrar un pi
 
 ### Alertas de Prometheus
 
-Las reglas de `observabilidad/prometheus/configmap.yaml` alertan si un target deja de responder, si un nodo supera el 90% (aviso) o 95% (crítico) de uso de memoria, si un contenedor de la aplicación supera el 90% de su límite, o si falla `/health`. El sondeo HTTP de salud usa el manifiesto `observabilidad/blackbox-exporter.yaml`.
+Los componentes de observabilidad se despliegan en el namespace `monitoring`. Créalo antes de aplicar los manifiestos con `kubectl apply -f observabilidad/namespace.yaml`. Grafana requiere que el Secret `grafana-secrets` exista también en `monitoring`. Las reglas de `observabilidad/prometheus/configmap.yaml` alertan si un target deja de responder, si un nodo supera el 90% (aviso) o 95% (crítico) de uso de memoria, si un contenedor de la aplicación supera el 90% de su límite, o si falla `/health`. El sondeo HTTP de salud usa los manifiestos de `observabilidad/blackbox-exporter/`.
 
 Las alertas se evalúan y se pueden consultar en la interfaz de Prometheus (`/alerts`). No se envían notificaciones externas mientras no se configure Alertmanager y un receptor.
 
