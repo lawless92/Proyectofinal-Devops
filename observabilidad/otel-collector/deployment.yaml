@@ -27,7 +27,7 @@ spec:
           # y el pod entraba en CrashLoopBackOff.
           - "/otelcol-contrib"
           - "--config=/conf/otel-collector-config.yaml"
-        image: otel/opentelemetry-collector-contrib:latest
+        image: otel/opentelemetry-collector-contrib:0.163.1
         name: otel-collector
         resources:
           limits:

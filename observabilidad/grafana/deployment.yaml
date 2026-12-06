@@ -24,7 +24,7 @@ spec:
           mountPath: /var/lib/grafana
       containers:
       - name: grafana
-        image: grafana/grafana:latest
+        image: grafana/grafana:13.2.4
         securityContext:
           runAsUser: 472
         ports:

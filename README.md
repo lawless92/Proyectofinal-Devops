@@ -20,6 +20,12 @@ Este proyecto consiste en una aplicación Node.js diseñada para demostrar un pi
 - **Observabilidad**: OpenTelemetry (compatible con Jaeger y Azure Monitor), Prometheus
 - **Gestión de Configuración**: GitOps con Helm
 
+### Alertas de Prometheus
+
+Las reglas de `observabilidad/prometheus/configmap.yaml` alertan si un target deja de responder, si un nodo supera el 90% (aviso) o 95% (crítico) de uso de memoria, si un contenedor de la aplicación supera el 90% de su límite, o si falla `/health`. El sondeo HTTP de salud usa el manifiesto `observabilidad/blackbox-exporter.yaml`.
+
+Las alertas se evalúan y se pueden consultar en la interfaz de Prometheus (`/alerts`). No se envían notificaciones externas mientras no se configure Alertmanager y un receptor.
+
 ## 📂 Estructura del Proyecto
 
 - `/app`: Código fuente de la aplicación (index.js, package.json).

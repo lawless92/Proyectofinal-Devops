@@ -1,0 +1,31 @@
+{
+    "servers":  {
+     "grafana": {
+        "type": "stdio",
+        "command" : "docker",
+        "args" : ["run" , "-i", "--rm",
+                "--add-host", "grafana.local.com:192.168.0.35",
+             //   "-e","GRAFANA_URL",
+               // "-e" , "GRAFANA_SERVICE_ACCOUNT_TOKEN",
+			   "--env-file", "/home/lawles/.config/mcp/grafana.env",
+                "mcp/grafana", "-t", "stdio", "--tls-skip-verify"],
+      //  "env":{
+        //    "GRAFANA_URL": "https://grafana.local.com:30001",
+         //   "GRAFANA_SERVICE_ACCOUNT_TOKEN": "${input:grafana-token-2}"
+        },
+	"kubernetes": {
+  		"type": "stdio",
+  		"command": "npx",
+  		"args": ["-y", "kubernetes-mcp-server@latest",
+           "--read-only",
+           "--kubeconfig", "/home/lawles/.config/mcp/k8s-ro.kubeconfig"]
+		}
+		
+    }   
+  //  },
+    //"inputs": [
+    //    {"id": "grafana-token-2", "type": "promptString",
+   //      "description": "Grafana Service Account Token", 
+	//	 "password": true}
+ //]
+}

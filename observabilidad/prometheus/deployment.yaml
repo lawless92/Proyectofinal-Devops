@@ -16,7 +16,7 @@ spec:
       serviceAccountName: prometheus
       containers:
       - name: prometheus
-        image: prom/prometheus:latest
+        image: prom/prometheus:v3.15.0
         args:
           - "--config.file=/etc/prometheus/prometheus.yml"
           - "--storage.tsdb.path=/prometheus"
@@ -42,5 +42,7 @@ spec:
             items:
               - key: prometheus.yml
                 path: prometheus.yml
+              - key: alert.rules.yml
+                path: alert.rules.yml
         - name: prometheus-data
           emptyDir: {}

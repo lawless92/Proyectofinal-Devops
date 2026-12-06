@@ -9,6 +9,9 @@ data:
       scrape_interval: 15s
       evaluation_interval: 15s
 
+    rule_files:
+      - /etc/prometheus/alert.rules.yml
+
     scrape_configs:
       #metrics for prometheus itself
       - job_name: 'prometheus'
@@ -43,5 +46,68 @@ data:
             regex: '(.+):\d+'
           - source_labels: [__meta_kubernetes_node_name]
             target_label: instance
+
+      - job_name: 'blackbox-health'
+        metrics_path: /probe
+        params:
+          module: [http_2xx]
+        static_configs:
+          - targets: ['http://app-node-app.node-app.svc.cluster.local:5000/health']
+        relabel_configs:
+          - source_labels: [__address__]
+            target_label: __param_target
+          - source_labels: [__param_target]
+            target_label: instance
+          - target_label: __address__
+            replacement: blackbox-exporter-service.default.svc.cluster.local:9115
+
+  alert.rules.yml: |-
+    groups:
+      - name: infrastructure
+        rules:
+          - alert: PrometheusTargetDown
+            expr: up{job=~"prometheus|node-app|node-exporter|cadvisor|blackbox-health"} == 0
+            for: 2m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Instancia Prometheus caída"
+              description: "El target {{ $labels.job }} ({{ $labels.instance }}) no responde a Prometheus desde hace más de 2 minutos."
+
+          - alert: NodeMemoryHigh
+            expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 0.90 and (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) < 0.95
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Uso de memoria alto en un nodo"
+              description: "El nodo {{ $labels.instance }} supera el 90% de uso de memoria durante 5 minutos."
+
+          - alert: NodeMemoryCritical
+            expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 0.95
+            for: 2m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Memoria casi agotada en un nodo"
+              description: "El nodo {{ $labels.instance }} supera el 95% de uso de memoria durante 2 minutos."
+
+          - alert: AppContainerMemoryHigh
+            expr: ((container_memory_working_set_bytes{namespace="node-app",container!="",container!="POD",image!=""} / container_spec_memory_limit_bytes{namespace="node-app",container!="",container!="POD",image!=""}) > 0.90) and (container_spec_memory_limit_bytes{namespace="node-app",container!="",container!="POD",image!=""} > 0)
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Contenedor de la aplicación cerca de su límite de memoria"
+              description: "El contenedor {{ $labels.container }} del pod {{ $labels.pod }} supera el 90% de su límite de memoria durante 5 minutos."
+
+          - alert: AppHealthCheckFailed
+            expr: probe_success{job="blackbox-health"} == 0
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "El health check de la aplicación no responde"
+              description: "La comprobación HTTP de {{ $labels.instance }} falla desde hace más de 1 minuto."
 
     
