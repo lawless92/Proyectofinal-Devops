@@ -5,7 +5,7 @@ metadata:
   labels:
     app: opentelemetry
     component: otel-collector
-  namespace: monitoring
+  namespace: otel
 spec:
   selector:
     matchLabels:

@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: prometheus-config
-  namespace: monitoring
+  namespace: default
 data:
   prometheus.yml: |-
     global:
@@ -59,7 +59,7 @@ data:
           - source_labels: [__param_target]
             target_label: instance
           - target_label: __address__
-            replacement: blackbox-exporter-service.monitoring.svc.cluster.local:9115
+            replacement: blackbox-exporter-service.default.svc.cluster.local:9115
 
   alert.rules.yml: |-
     groups:

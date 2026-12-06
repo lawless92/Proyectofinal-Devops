@@ -5,7 +5,7 @@ metadata:
   labels:
     app: opentelemetry
     component: otel-collector-conf
-  namespace: monitoring
+  namespace: otel
 data:
   otel-collector-config: |
     receivers:
@@ -34,7 +34,7 @@ data:
       # container, node) que ya vienen del k8sattributes del agent a
       # labels de índice, sin exporter deprecado ni hints manuales.
       otlphttp/loki:
-        endpoint: "http://loki-service.monitoring.svc.cluster.local:3100/otlp"
+        endpoint: "http://loki-service.default.svc.cluster.local:3100/otlp"
         tls:
           insecure: true
       debug: {}

@@ -81,7 +81,7 @@ env:
   # OTEL_EXPORTER_OTLP_ENDPOINT: (Para pilas auto-alojadas como Jaeger)
   # Define la dirección del servicio del colector de OpenTelemetry.
   # Este valor debe ser la dirección del servicio de Kubernetes del colector, por ejemplo:
-  # "http://otel-collector.monitoring.svc.cluster.local:4317"
+  # "http://my-otel-collector.observability.svc.cluster.local:4317"
   OTEL_EXPORTER_OTLP_ENDPOINT: ""
 
   # APPLICATIONINSIGHTS_CONNECTION_STRING: (Para la pila nativa de Azure Monitor)

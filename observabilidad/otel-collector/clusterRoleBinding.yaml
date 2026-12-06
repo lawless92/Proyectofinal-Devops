@@ -5,7 +5,7 @@ metadata:
 subjects:
   - kind: ServiceAccount
     name: otel-agent
-    namespace: monitoring
+    namespace: otel
 roleRef:
   kind: ClusterRole
   name: otel-agent

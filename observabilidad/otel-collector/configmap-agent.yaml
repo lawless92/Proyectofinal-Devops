@@ -5,7 +5,7 @@ metadata:
   labels:
     app: opentelemetry
     component: otel-agent-conf
-  namespace: monitoring
+  namespace: otel
 data:
   otel-agent-config: |
     extensions:
@@ -72,7 +72,7 @@ data:
       # Todo se reenvía al Collector central, que centraliza la
       # exportación real hacia Loki/backend de trazas.
       otlp/gateway:
-        endpoint: "otel-collector.monitoring.svc.cluster.local:4317"
+        endpoint: "otel-collector.otel.svc.cluster.local:4317"
         tls:
           insecure: true
         sending_queue:
