@@ -1,25 +1,29 @@
-# Stage 1: Build
-FROM node:20-alpine AS builder
+# Stage 1: dependencias
+FROM node:24-alpine AS builder
 WORKDIR /app
-
-#actualizar e instalar dependencias
-RUN apk update && apk upgrade --no-cache
 COPY app/package*.json ./
-RUN npm install
-COPY app/index.js ./
+# Instalación reproducible desde el lockfile y sin devDependencies
+RUN npm ci --omit=dev && npm cache clean --force
 
-# Stage 2: Production
-FROM node:20-alpine
+# Stage 2: producción
+FROM node:24-alpine
 WORKDIR /app
+ENV NODE_ENV=production
 
-# Crear usuario no root por seguridad
-RUN apk update && apk upgrade --no-cache && \
-    addgroup -S appgroup && adduser -S appuser -G appgroup
-USER appuser
+# Parches del SO y usuario no root (UID numérico para runAsNonRoot en Kubernetes)
+RUN apk upgrade --no-cache && \
+    addgroup -S -g 10001 appgroup && \
+    adduser -S -u 10001 -G appgroup appuser
 
+# Los ficheros quedan como root: la app puede leerlos pero no modificarlos
 COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder --chown=appuser:appgroup /app/index.js ./
-COPY --from=builder --chown=appuser:appgroup /app/package*.json ./
+COPY app/package.json ./
+COPY app/tracing.js app/app.js app/server.js ./
 
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
+
+USER 10001:10001
 EXPOSE 5000
-CMD ["node", "index.js"]
+# node como PID 1 para recibir SIGTERM; tracing.js se carga antes que express
+CMD ["node", "--require", "./tracing.js", "server.js"]

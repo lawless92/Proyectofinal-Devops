@@ -5,8 +5,8 @@ on:
     branches: [ main ]
 
 env:
-  RESOURCE_GROUP_NAME: "Devops-Project-app" # El grupo de recursos de tu Terraform
-  CLUSTER_NAME: "Devops-Project-cluster"    # El nombre de tu clúster de Terraform
+  RESOURCE_GROUP_NAME: "Devops-Project-app" 
+  CLUSTER_NAME: "Devops-Project-cluster"   
 
 jobs:
   build_and_push_Docker_image:
