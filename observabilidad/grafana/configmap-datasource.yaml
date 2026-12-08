@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: grafana-datasources-configmap
-  namespace: default
+  namespace: monitoring
 data:
   prometheus-datasource.yaml: |-
     apiVersion: 1
