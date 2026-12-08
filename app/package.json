@@ -1,20 +1,20 @@
 {
-  "name": "node-k8s-app",
+  "name": "devops-nodeapp",
   "version": "1.0.0",
-  "description": "App para proyecto DevOps con K8s y Monitoreo",
-  "main": "index.js",
+  "private": true,
+  "main": "server.js",
   "scripts": {
-    "start": "node index.js",
-    "test": "echo \"Error: no test specified\" && exit 0"
+    "start": "node --require ./tracing.js server.js",
+    "test": "NODE_ENV=test node --test"
   },
   "dependencies": {
-    "@azure/monitor-opentelemetry-exporter": "^1.0.0-beta.23",
-    "@opentelemetry/api": "^1.9.0",
-    "@opentelemetry/exporter-trace-otlp-grpc": "^0.52.0",
-    "@opentelemetry/instrumentation-express": "^0.48.0",
-    "@opentelemetry/instrumentation-http": "^0.52.0",
-    "@opentelemetry/sdk-node": "^0.52.0",
-    "express": "^4.22.2",
-    "prom-client": "^15.0.0"
+    "@azure/monitor-opentelemetry-exporter": "1.0.0-beta.48",
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/exporter-trace-otlp-grpc": "^0.302.0",
+    "@opentelemetry/instrumentation-express": "^0.74.1",
+    "@opentelemetry/instrumentation-http": "^0.302.0",
+    "@opentelemetry/sdk-node": "^0.302.0",
+    "express": "^5.3.0",
+    "prom-client": "^15.1.3"
   }
 }
