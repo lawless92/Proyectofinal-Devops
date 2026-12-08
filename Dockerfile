@@ -19,6 +19,7 @@ RUN apk upgrade --no-cache && \
 COPY --from=builder /app/node_modules ./node_modules
 COPY app/package.json ./
 COPY app/tracing.js app/app.js app/server.js ./
+COPY app/public ./public
 
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION

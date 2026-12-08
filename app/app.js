@@ -1,15 +1,67 @@
+const os = require('node:os');
+const path = require('node:path');
 const express = require('express');
 const client = require('prom-client');
 const { trace } = require('@opentelemetry/api');
 
 const APP_VERSION = process.env.APP_VERSION || 'dev';
 const DEPLOY_COLOR = process.env.DEPLOY_COLOR || 'local';
-const PROBES = new Set(['/livez', '/readyz', '/health', '/metrics']);
+// Sondas, scraping y el propio panel no cuentan para los SLI.
+const IGNORED = new Set(['/livez', '/readyz', '/health', '/metrics',
+  '/api/status', '/style.css', '/dashboard.js', '/favicon.ico']);
+const SLO = 99.5; // % de peticiones sin error 5xx
+const BUCKET_MS = 5000;
+const BUCKETS = 60; // ventana de 5 minutos
+const PUBLIC = path.join(__dirname, 'public');
 
-const escapeHtml = (s) =>
-  String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const p95 = (values) => {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  return Math.round(sorted[Math.ceil(sorted.length * 0.95) - 1]);
+};
 
-function createApp({ isReady = () => true } = {}) {
+// Ventana deslizante en memoria, acotada. Es solo para el panel de este pod;
+// la fuente de verdad sigue siendo Prometheus.
+function createWindow() {
+  const buckets = new Map();
+  const prune = (now) => {
+    for (const id of buckets.keys()) if (id <= now - BUCKETS) buckets.delete(id);
+  };
+  return {
+    add(status, ms) {
+      const now = Math.floor(Date.now() / BUCKET_MS);
+      prune(now);
+      const b = buckets.get(now) ?? { requests: 0, errors: 0, latencies: [] };
+      b.requests += 1;
+      if (status >= 500) b.errors += 1;
+      if (b.latencies.length < 500) b.latencies.push(ms);
+      buckets.set(now, b);
+    },
+    snapshot() {
+      const now = Math.floor(Date.now() / BUCKET_MS);
+      prune(now);
+      const series = Array.from({ length: BUCKETS }, (_, i) => {
+        const b = buckets.get(now - BUCKETS + 1 + i);
+        return { requests: b?.requests ?? 0, errors: b?.errors ?? 0, p95: p95(b?.latencies ?? []) };
+      });
+      const all = [...buckets.values()];
+      const requests = all.reduce((n, b) => n + b.requests, 0);
+      const errors = all.reduce((n, b) => n + b.errors, 0);
+      const availability = requests ? 100 * (1 - errors / requests) : null;
+      return {
+        requests,
+        errors,
+        availability,
+        budget: requests ? Math.max(0, 100 - (100 * (errors / requests)) / (1 - SLO / 100)) : 100,
+        p95: p95(all.flatMap((b) => b.latencies)),
+        series,
+      };
+    },
+  };
+}
+
+function createApp({ isReady = () => true, demo = process.env.DEMO_MODE === 'true' } = {}) {
+  const recent = createWindow();
   const app = express();
   app.disable('x-powered-by');
 
@@ -42,9 +94,10 @@ function createApp({ isReady = () => true } = {}) {
     res.set({
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
-      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
+      'Content-Security-Policy':
+        "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'",
     });
-    if (PROBES.has(req.path)) return next(); // no contaminan los SLI
+    if (IGNORED.has(req.path)) return next();
 
     const end = requestDuration.startTimer();
     const traceId = trace.getActiveSpan()?.spanContext().traceId;
@@ -58,6 +111,7 @@ function createApp({ isReady = () => true } = {}) {
       };
       requestsTotal.inc(labels);
       const seconds = end(labels);
+      recent.add(res.statusCode, seconds * 1000);
       if (process.env.NODE_ENV !== 'test') {
         console.log(JSON.stringify({
           time: new Date().toISOString(),
@@ -72,39 +126,31 @@ function createApp({ isReady = () => true } = {}) {
     next();
   });
 
-  app.get('/', (req, res) => {
-    const cards = [
-      ['Versión', APP_VERSION],
-      ['Color activo', DEPLOY_COLOR],
-      ['Runtime', `Node.js ${process.version}`],
-    ].map(([title, value]) =>
-      `<section><h2>${title}</h2><p>${escapeHtml(value)}</p></section>`).join('');
+  app.get('/', (req, res) => res.sendFile(path.join(PUBLIC, 'index.html')));
+  app.use(express.static(PUBLIC, { index: false }));
 
-    res.send(`<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DevOps NodeApp</title>
-<style>
-  body{margin:0;min-height:100vh;display:grid;place-content:center;padding:24px;
-       background:#0f172a;color:#e2e8f0;font-family:system-ui,sans-serif}
-  main{max-width:860px} h1 span{color:#3b82f6}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
-  section{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:20px}
-  h2{font-size:.75rem;text-transform:uppercase;color:#94a3b8;margin:0}
-  section p{font-size:1.4rem;font-weight:700;margin:8px 0 0}
-</style>
-</head>
-<body>
-<main>
-  <h1>DevOps <span>NodeApp</span></h1>
-  <p>Proyecto Final - Pipeline de Despliegue Continuo</p>
-  <div class="grid">${cards}</div>
-</main>
-</body>
-</html>`);
+  app.get('/api/status', (req, res) => {
+    res.set('Cache-Control', 'no-store').json({
+      version: APP_VERSION,
+      color: DEPLOY_COLOR,
+      pod: os.hostname(),
+      node: process.version,
+      uptime: Math.round(process.uptime()),
+      memoryMb: Math.round(process.memoryUsage().rss / 1048576),
+      ready: isReady(),
+      demo,
+      slo: SLO,
+      ...recent.snapshot(),
+    });
   });
+
+  // Solo con DEMO_MODE=true: tráfico y fallos para enseñar métricas y alertas.
+  if (demo) {
+    app.post('/api/demo/ok', (req, res) => {
+      setTimeout(() => res.json({ ok: true }), 10 + Math.random() * 250);
+    });
+    app.post('/api/demo/error', (req, res) => res.status(500).json({ ok: false }));
+  }
 
   // Liveness: ¿el proceso responde? Si falla, Kubernetes reinicia el pod.
   app.get(['/livez', '/health'], (req, res) => res.json({ status: 'UP' }));

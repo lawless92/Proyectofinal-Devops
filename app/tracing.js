@@ -4,7 +4,8 @@ const { HttpInstrumentation } = require('@opentelemetry/instrumentation-http');
 const { ExpressInstrumentation } = require('@opentelemetry/instrumentation-express');
 
 // Sondas y scraping: generan ruido (y coste) sin aportar nada en las trazas.
-const IGNORED_PATHS = new Set(['/livez', '/readyz', '/health', '/metrics']);
+const IGNORED_PATHS = new Set(['/livez', '/readyz', '/health', '/metrics',
+  '/api/status', '/style.css', '/dashboard.js', '/favicon.ico']);
 
 function createTraceExporter() {
   if (process.env.APPLICATIONINSIGHTS_CONNECTION_STRING) {

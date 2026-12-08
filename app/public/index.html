@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DevOps NodeApp | Panel</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/dashboard.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>DevOps <span>NodeApp</span></h1>
+      <p class="sub">Proyecto Final · Pipeline de Despliegue Continuo</p>
+    </div>
+    <div class="pills">
+      <span class="pill" id="color">–</span>
+      <span class="pill status" id="status">Conectando…</span>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <article class="card"><h2>Disponibilidad</h2><strong id="availability">–</strong><small id="sloText">&nbsp;</small></article>
+    <article class="card"><h2>Latencia p95</h2><strong id="p95">–</strong><small>últimos 5 min</small></article>
+    <article class="card"><h2>Peticiones</h2><strong id="requests">–</strong><small id="errors">&nbsp;</small></article>
+    <article class="card"><h2>Presupuesto de error</h2><strong id="budget">–</strong><progress id="budgetBar" max="100" value="100"></progress></article>
+  </section>
+
+  <section class="charts">
+    <article class="card"><h2>Tráfico <em>peticiones cada 5 s</em></h2><svg id="traffic" viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Peticiones en los últimos 5 minutos"></svg></article>
+    <article class="card"><h2>Latencia p95 <em id="latMax">ms</em></h2><svg id="latency" viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Latencia p95 en los últimos 5 minutos"></svg></article>
+  </section>
+
+  <section class="bottom">
+    <article class="card">
+      <h2>Instancia que responde</h2>
+      <dl>
+        <dt>Pod</dt><dd id="pod">–</dd>
+        <dt>Versión</dt><dd id="version">–</dd>
+        <dt>Runtime</dt><dd id="node">–</dd>
+        <dt>Activo desde hace</dt><dd id="uptime">–</dd>
+        <dt>Memoria</dt><dd id="memory">–</dd>
+      </dl>
+    </article>
+    <article class="card">
+      <h2>Acciones</h2>
+      <div id="demo" hidden>
+        <button data-kind="ok">Generar 50 peticiones</button>
+        <button data-kind="error" class="danger">Simular 5 errores</button>
+      </div>
+      <p class="sub" id="demoHint">Arranca con DEMO_MODE=true para generar tráfico y errores.</p>
+      <nav><a href="/metrics">/metrics</a><a href="/readyz">/readyz</a><a href="/livez">/livez</a></nav>
+    </article>
+  </section>
+</main>
+</body>
+</html>
